@@ -2,7 +2,7 @@
 /** Isolated settings, upgrade, capability and rendered form regressions. No WordPress database. */
 
 define('ABSPATH', __DIR__ . '/');
-define('CORSIVO_FOCAL_POINT_FILE', dirname(__DIR__) . '/corsivo-focal-point.php');
+define('CORSIVO_MEDIA_FILE', dirname(__DIR__) . '/corsivo-media.php');
 define('CORSIVO_FOCAL_POINT_SETTINGS_OPTION', 'corsivo_focal_point_settings');
 
 $test_saved = false;

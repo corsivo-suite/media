@@ -74,7 +74,7 @@
 
 		const panelProps = {
 			name: 'corsivo-focal-point',
-			title: __( 'Focal Point', 'corsivo-focal-point' ),
+			title: __( 'Focal Point', 'corsivo-media' ),
 			icon: 'visibility',
 		};
 
@@ -82,7 +82,7 @@
 			return el(
 				PluginDocumentSettingPanel,
 				panelProps,
-				el( 'p', { className: 'description' }, __( 'Imposta un’immagine in evidenza per configurare il focal point.', 'corsivo-focal-point' ) )
+				el( 'p', { className: 'description' }, __( 'Imposta un’immagine in evidenza per configurare il focal point.', 'corsivo-media' ) )
 			);
 		}
 
@@ -96,7 +96,7 @@
 			return el(
 				PluginDocumentSettingPanel,
 				panelProps,
-				el( Notice, { status: 'warning', isDismissible: false }, __( 'L’anteprima dell’immagine non è disponibile.', 'corsivo-focal-point' ) )
+				el( Notice, { status: 'warning', isDismissible: false }, __( 'L’anteprima dell’immagine non è disponibile.', 'corsivo-media' ) )
 			);
 		}
 
@@ -107,7 +107,7 @@
 				'div',
 				{ className: 'corsivo-focal-point-picker' },
 				el( FocalPointPicker, {
-					label: __( 'Punto focale', 'corsivo-focal-point' ),
+					label: __( 'Punto focale', 'corsivo-media' ),
 					url: previewUrl,
 					value: { x: x / 100, y: y / 100 },
 					onChange: commitPosition,
@@ -117,7 +117,7 @@
 					size: 'small',
 					disabled: 50 === x && 50 === y,
 					onClick: () => commitPosition( { x: 0.5, y: 0.5 } ),
-				}, __( 'Reimposta al centro', 'corsivo-focal-point' ) )
+				}, __( 'Reimposta al centro', 'corsivo-media' ) )
 			)
 		);
 	}

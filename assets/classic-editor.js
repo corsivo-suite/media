@@ -97,18 +97,18 @@
 		};
 
 		if ( ! featuredImage.attachmentId ) {
-			return el( 'p', { className: 'description' }, __( 'Imposta un’immagine in evidenza per configurare il focal point.', 'corsivo-focal-point' ) );
+			return el( 'p', { className: 'description' }, __( 'Imposta un’immagine in evidenza per configurare il focal point.', 'corsivo-media' ) );
 		}
 
 		if ( ! featuredImage.url ) {
-			return el( Notice, { status: 'warning', isDismissible: false }, __( 'L’anteprima dell’immagine non è disponibile.', 'corsivo-focal-point' ) );
+			return el( Notice, { status: 'warning', isDismissible: false }, __( 'L’anteprima dell’immagine non è disponibile.', 'corsivo-media' ) );
 		}
 
 		return el(
 			'div',
 			{ className: 'corsivo-focal-point-picker' },
 			el( FocalPointPicker, {
-				label: __( 'Punto focale', 'corsivo-focal-point' ),
+				label: __( 'Punto focale', 'corsivo-media' ),
 				url: featuredImage.url,
 				value: { x: position.x / 100, y: position.y / 100 },
 				onChange: updatePosition,
@@ -124,7 +124,7 @@
 					setPosition( { x: 50, y: 50 } );
 					setHasChanges( true );
 				},
-			}, __( 'Reimposta al centro', 'corsivo-focal-point' ) )
+			}, __( 'Reimposta al centro', 'corsivo-media' ) )
 		);
 	}
 

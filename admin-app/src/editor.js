@@ -104,7 +104,7 @@ const FocalPointPanel = () => {
 	);
 	const panelProps = {
 		name: 'corsivo-focal-point',
-		title: __( 'Focal Point', 'corsivo-focal-point' ),
+		title: __( 'Focal Point', 'corsivo-media' ),
 		icon: 'visibility',
 	};
 
@@ -114,7 +114,7 @@ const FocalPointPanel = () => {
 				<p className="description">
 					{ __(
 						'Imposta un’immagine in evidenza per configurare il focal point.',
-						'corsivo-focal-point'
+						'corsivo-media'
 					) }
 				</p>
 			</PluginDocumentSettingPanel>
@@ -137,7 +137,7 @@ const FocalPointPanel = () => {
 				<Notice status="warning" isDismissible={ false }>
 					{ __(
 						'L’anteprima dell’immagine non è disponibile.',
-						'corsivo-focal-point'
+						'corsivo-media'
 					) }
 				</Notice>
 			</PluginDocumentSettingPanel>
@@ -148,13 +148,13 @@ const FocalPointPanel = () => {
 		<PluginDocumentSettingPanel { ...panelProps }>
 			<FocalPointControl
 				className="corsivo-focal-point-picker"
-				label={ __( 'Punto focale', 'corsivo-focal-point' ) }
+				label={ __( 'Punto focale', 'corsivo-media' ) }
 				url={ previewUrl }
 				value={ toControlValue( storedPosition ) }
 				onChange={ commitPosition }
 				resetLabel={ __(
 					'Reimposta al centro',
-					'corsivo-focal-point'
+					'corsivo-media'
 				) }
 			/>
 		</PluginDocumentSettingPanel>

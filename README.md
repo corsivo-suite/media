@@ -1,6 +1,22 @@
 # Corsivo Media
 
+Versione 1.4.0 — 02/11/2026. Repository: [corsivo-suite/media](https://github.com/corsivo-suite/media).
+
 Punto focale per le immagini in evidenza e ottimizzazione dei nuovi caricamenti JPEG/PNG: qualità, dimensioni massime e conversione WebP. I moduli sono indipendenti e non richiedono altri plugin Corsivo.
+
+## Installazione e identità del plugin
+
+Richiede WordPress 6.6+ e PHP 8.1+. Installare il pacchetto con la cartella `corsivo-media` dentro `wp-content/plugins/`, quindi attivare **Corsivo Media**. Il file principale è `corsivo-media.php`, lo slug e il text domain sono `corsivo-media`, l'header `Update URI` è `https://plugins.corsivo.dev/corsivo-media`. I bundle compilati sono inclusi: l'installazione e l'uso non richiedono Node, npm o altri plugin Corsivo.
+
+### Migrazione da Corsivo Focal Point
+
+La versione 1.4.0 cambia cartella, file principale e identità di aggiornamento. Non è disponibile un aggiornamento automatico tra i due slug.
+
+1. Disattivare il vecchio plugin `corsivo-focal-point`.
+2. Sostituire la vecchia cartella con `corsivo-media`, caricando il nuovo pacchetto. Non usare la disinstallazione di WordPress con l'opzione di eliminazione dati attiva.
+3. Attivare **Corsivo Media** e verificare **Media → Impostazioni media**.
+
+L'option `corsivo_focal_point_settings`, i meta `_corsivo_focal_point_*`, le costanti e le API pubbliche `corsivo_focal_point_*` mantengono i nomi storici. Le impostazioni, le coordinate e le integrazioni salvate vengono riutilizzate senza migrazione dati. La vecchia e la nuova versione non devono essere attivate contemporaneamente.
 
 ## Scopo e confini
 
@@ -22,7 +38,7 @@ Ottimizzazione e WebP sono inizialmente disattivati, anche aggiornando un sito c
 - **Archivio esistente:** nessuna scansione, coda o conversione retroattiva. Modificare le impostazioni non rielabora gli allegati esistenti, neppure durante una rigenerazione delle miniature.
 - **Formati esclusi:** GIF, SVG, immagini animate e formati diversi da JPEG/PNG; PNG conservati in PNG restano lossless e mantengono il canale alpha.
 
-La directory, il file principale, il text domain, l'option, i meta e le API `corsivo_focal_point_*` mantengono l'identità tecnica precedente. Anche `Update URI` rimane sul canale esistente: il nome visibile Corsivo Media è un'evoluzione compatibile dello stesso plugin, non una seconda installazione.
+L'identità di installazione è `corsivo-media`; lo storage e le API focal point mantengono i nomi precedenti per conservare i dati e le integrazioni esistenti. La procedura di migrazione è descritta sopra.
 
 ### Flusso dei nuovi caricamenti
 
@@ -44,7 +60,7 @@ WooCommerce e WPML sono integrazioni facoltative e devono essere abilitate nelle
 
 ## Bootstrap e lifecycle
 
-`corsivo-focal-point.php` definisce versione e chiavi meta, carica settings, media processing, data, editor, frontend e integrazioni, quindi registra l'activation hook. Su `plugins_loaded` a priorità 5 viene creata l'option predefinita se manca; l'attivazione esegue lo stesso setup sul sito corrente o, in network activation, su tutti i blog in batch da 100 con `switch_to_blog()`.
+`corsivo-media.php` definisce versione e chiavi meta, carica settings, media processing, data, editor, frontend e integrazioni, quindi registra l'activation hook. Su `plugins_loaded` a priorità 5 viene creata l'option predefinita se manca; l'attivazione esegue lo stesso setup sul sito corrente o, in network activation, su tutti i blog in batch da 100 con `switch_to_blog()`.
 
 Non registra cron o operazioni di deactivation. La disinstallazione è conservativa per default. Se `delete_on_uninstall` è attivo, `uninstall.php` attraversa ogni sito, elimina le quattro chiavi meta con verifica fisica, quindi elimina e verifica l'option; un errore interrompe il cleanup con eccezione.
 
@@ -108,24 +124,28 @@ Gli errori applicativi vengono serializzati nell'error log e inviati a `corsivo_
 
 ## Configurazione
 
-L'option predefinita abilita soltanto `post`. Il filtro `corsivo_focal_point_post_types` consente ai site plugin di aggiungere CPT, ma il risultato finale deve esistere e supportare thumbnail. WooCommerce, WPML e cancellazione dati sono opt-in. L'header `Update URI` punta a `https://plugins.corsivo.dev/corsivo-focal-point`.
+L'option predefinita abilita soltanto `post`. Il filtro `corsivo_focal_point_post_types` consente ai site plugin di aggiungere CPT, ma il risultato finale deve esistere e supportare thumbnail. WooCommerce, WPML e cancellazione dati sono opt-in. L'header `Update URI` punta a `https://plugins.corsivo.dev/corsivo-media`.
 
 ## Build, lingue e test
 
-La build editoriale del punto focale è autonoma; la nuova pagina impostazioni e il motore immagini sono PHP/JavaScript nativo e non richiedono una nuova build React:
+Le build editoriali sono già versionate in `admin-app/build/` e incluse nel pacchetto distribuibile. La pagina impostazioni e il motore immagini sono PHP/JavaScript nativo e non richiedono una build React.
+
+Per ricompilare i sorgenti servono Node 20+ e accesso autorizzato al package privato GitHub `@corsivo-suite/wp-admin-ui` alla versione `0.1.0`. `admin-app/.npmrc` contiene soltanto il mapping del registry `https://npm.pkg.github.com`; configurare l'autenticazione npm a livello utente o nel sistema CI. Non aggiungere token, credenziali o file di autenticazione al repository.
+
+Con l'accesso al registry già configurato:
 
 ```sh
 cd admin-app
-npm install
+npm ci
 npm run check
 ```
 
-`admin-app/build` contiene le due entry, i manifest e le varianti CSS LTR/RTL. `assets/editor.js`, `assets/classic-editor.js` e `assets/editor.css` restano fallback runtime. Il working tree non contiene `.po`, `.mo`, `.pot` o JSON di traduzione; `wp_set_script_translations()` usa il text domain, ma non c'è un catalogo locale distribuito.
+`admin-app/build` contiene le due entry, i manifest e le varianti CSS LTR/RTL. `assets/editor.js`, `assets/classic-editor.js` e `assets/editor.css` restano fallback runtime. Il working tree non contiene `.po`, `.mo`, `.pot` o JSON di traduzione; `wp_set_script_translations()` usa il text domain `corsivo-media`, ma non c'è un catalogo locale distribuito.
 
 Con plugin attivo e WordPress caricato:
 
 ```sh
-wp eval-file wp-content/plugins/corsivo-focal-point/tests/smoke.php
+wp eval-file wp-content/plugins/corsivo-media/tests/smoke.php
 ```
 
 Lo smoke copre sanitizzazione, rendering HTML, schema REST, deduplica/rollback, autosave, integrità e restore revisioni, WPML copy-once e diagnostica. Crea contenuti temporanei e fallisce con `RuntimeException` se trova errori. `.distignore` esclude `tests/` dal pacchetto.
@@ -154,10 +174,11 @@ Il modulo Punto focale non genera crop e non interviene direttamente sui meta Op
 
 - `README.md` — contratto operativo corrente di dati focal point, editor, rendering, integrazioni e inventario.
 - `.distignore` — esclusioni del pacchetto, inclusi test e file di sviluppo.
-- `.gitignore` — esclusione degli ZIP locali.
+- `.gitignore` — esclusione di dipendenze locali, credenziali, log, dump, backup e archivi di distribuzione.
+- `.gitattributes` — normalizzazione LF dei file testuali ed esclusioni `export-ignore` per gli archivi Git.
 - `.htaccess` — regole Apache per negare dotfile, archivi e artefatti sensibili.
-- `corsivo-focal-point.php` — header, costanti, require e activation hook.
-- `changelog.txt` — storia delle release fino alla 1.2.2.
+- `corsivo-media.php` — header, costanti, require e activation hook.
+- `changelog.txt` — storia delle release fino alla 1.4.0.
 - `LICENSE` — testo GPL-2.0.
 - `uninstall.php` — cleanup opt-in, multisite e verificato.
 - `wpml-config.xml` — policy WPML `ignore` per i meta focal point.
@@ -170,7 +191,9 @@ Il modulo Punto focale non genera crop e non interviene direttamente sui meta Op
 - `includes/editor.php` — block/classic editor, nonce, asset, REST lifecycle e notice.
 - `includes/frontend.php` — riscrittura `object-position` con Tag Processor.
 - `includes/integrations.php` — WooCommerce e WPML copy-once.
-- `admin-app/package.json` e `package-lock.json` — pipeline privata e dipendenza locale da Corsivo UI.
+- `admin-app/package.json` e `package-lock.json` — pipeline di build e dipendenza privata da Corsivo UI tramite GitHub Packages.
+- `admin-app/.npmrc` — mapping del registry del package Corsivo, senza credenziali; escluso dai pacchetti installabili.
+- `admin-app/.npmrc` - mapping del registry del package Corsivo, senza credenziali; escluso dai pacchetti installabili.
 - `admin-app/src/editor.js` — pannello Gutenberg con `FocalPointControl`.
 - `admin-app/src/classic-editor.js` — editor classic, cache per attachment e MutationObserver.
 - `admin-app/src/focal-point-adapter.js` — conversione controllata `0–1` ↔ storage `0–100`.
@@ -182,4 +205,4 @@ Il modulo Punto focale non genera crop e non interviene direttamente sui meta Op
 - `tests/data-regressions.php` — regressioni isolate sulla sanitizzazione delle coordinate.
 - `tests/admin-assets-smoke.php` — gate build, manifest, dipendenze e RTL.
 
-Non sono presenti `node_modules/`, `vendor/` o `libs/tcpdf/`; non ci sono dipendenze terze da raggruppare.
+La distribuzione include i bundle compilati e gli asset runtime. Sorgenti e test restano nel repository; dipendenze locali, configurazione npm e metadata di sviluppo sono esclusi dal pacchetto tramite `.distignore` e dagli archivi Git tramite `.gitattributes`.

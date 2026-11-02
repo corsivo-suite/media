@@ -553,7 +553,7 @@ function corsivo_focal_point_update_direct_rest_autosave( $response, $post, $req
 		if ( ! is_scalar( $meta[ $meta_key ] ) ) {
 			return new WP_Error(
 				'corsivo_focal_point_invalid_autosave',
-				__( 'Il focal point contiene valori non validi.', 'corsivo-focal-point' ),
+				__( 'Il focal point contiene valori non validi.', 'corsivo-media' ),
 				array( 'status' => 400 )
 			);
 		}
@@ -577,7 +577,7 @@ function corsivo_focal_point_update_direct_rest_autosave( $response, $post, $req
 	if ( ! corsivo_focal_point_update_position( $post_id, $x, $y, $attachment_id ) ) {
 		return new WP_Error(
 			'corsivo_focal_point_autosave_failed',
-			__( 'Il focal point non è stato salvato. Riprova prima di chiudere l’editor.', 'corsivo-focal-point' ),
+			__( 'Il focal point non è stato salvato. Riprova prima di chiudere l’editor.', 'corsivo-media' ),
 			array( 'status' => 500 )
 		);
 	}
@@ -622,7 +622,7 @@ function corsivo_focal_point_mark_rest_autosave( $response, $autosave, $request 
 		if ( ! is_scalar( $meta[ $meta_key ] ) ) {
 			return new WP_Error(
 				'corsivo_focal_point_invalid_autosave',
-				__( 'Il focal point contiene valori non validi.', 'corsivo-focal-point' ),
+				__( 'Il focal point contiene valori non validi.', 'corsivo-media' ),
 				array( 'status' => 400 )
 			);
 		}
@@ -660,7 +660,7 @@ function corsivo_focal_point_mark_rest_autosave( $response, $autosave, $request 
 	if ( ! $position_written || ! corsivo_focal_point_revision_has_complete_position( $autosave->ID ) ) {
 		return new WP_Error(
 			'corsivo_focal_point_autosave_failed',
-			__( 'Il focal point non è stato salvato. Riprova prima di chiudere l’editor.', 'corsivo-focal-point' ),
+			__( 'Il focal point non è stato salvato. Riprova prima di chiudere l’editor.', 'corsivo-media' ),
 			array( 'status' => 500 )
 		);
 	}
@@ -676,7 +676,7 @@ function corsivo_focal_point_mark_rest_autosave( $response, $autosave, $request 
 
 		return new WP_Error(
 			'corsivo_focal_point_autosave_failed',
-			__( 'Il focal point non è stato salvato. Riprova prima di chiudere l’editor.', 'corsivo-focal-point' ),
+			__( 'Il focal point non è stato salvato. Riprova prima di chiudere l’editor.', 'corsivo-media' ),
 			array( 'status' => 500 )
 		);
 	}
@@ -802,7 +802,7 @@ function corsivo_focal_point_add_revision_field( $fields, $post ) {
 	$post_type = $post['post_type'] ?? '';
 
 	if ( in_array( $post_type, corsivo_focal_point_get_post_types(), true ) && post_type_supports( $post_type, 'revisions' ) ) {
-		$fields['corsivo_focal_point_position'] = __( 'Focal point', 'corsivo-focal-point' );
+		$fields['corsivo_focal_point_position'] = __( 'Focal point', 'corsivo-media' );
 	} else {
 		unset( $fields['corsivo_focal_point_position'] );
 	}
@@ -815,13 +815,13 @@ function corsivo_focal_point_get_revision_field( $revision_field, $field, $revis
 	if ( wp_is_post_revision( $revision->ID )
 		&& ! corsivo_focal_point_revision_is_coherent( $revision->ID )
 	) {
-		return __( 'Snapshot focal point non valido', 'corsivo-focal-point' );
+		return __( 'Snapshot focal point non valido', 'corsivo-media' );
 	}
 
 	$state = corsivo_focal_point_get_stored_state( $revision->ID );
 
 	if ( ! $state['has_position'] ) {
-		return __( 'Non impostato', 'corsivo-focal-point' );
+		return __( 'Non impostato', 'corsivo-media' );
 	}
 
 	return sprintf(

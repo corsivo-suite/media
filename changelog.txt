@@ -1,3 +1,10 @@
+= 1.4.0 - 02/11/2026 =
+* Identità autonoma Corsivo Media: cartella e slug corsivo-media, file principale corsivo-media.php, text domain corsivo-media e Update URI dedicato.
+* Repository GitHub corsivo-suite/media con build editoriali compilate incluse e documentazione dell'accesso al package privato necessario per ricompilare.
+* Conservati storage, meta, costanti e API pubbliche corsivo_focal_point_* per riutilizzare impostazioni e coordinate esistenti.
+* Documentata la sostituzione manuale del vecchio plugin senza disinstallazione con eliminazione dati; nessun aggiornamento automatico tra slug differenti.
+* Esclusioni di credenziali, dipendenze locali, log, dump, backup e metadata di sviluppo dai file versionabili e dai pacchetti.
+
 = 1.3.0 - 25/10/2026 =
 * Evoluzione in Corsivo Media: pagina Media → Impostazioni media con Punto focale, Ottimizzazione, Formati, Integrazioni e Dati.
 * Moduli indipendenti per punto focale, qualità/dimensioni e WebP sui soli nuovi caricamenti JPEG/PNG statici, con conservazione degli originali.

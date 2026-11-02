@@ -1,0 +1,27 @@
+* text=auto
+*.php text eol=lf
+*.js text eol=lf
+*.css text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+*.txt text eol=lf
+*.xml text eol=lf
+.gitignore text eol=lf
+.distignore text eol=lf
+.gitattributes text eol=lf
+.npmrc text eol=lf
+
+.github export-ignore
+.github/** export-ignore
+.gitignore export-ignore
+.gitattributes export-ignore
+.distignore export-ignore
+tests export-ignore
+tests/** export-ignore
+admin-app/src export-ignore
+admin-app/src/** export-ignore
+admin-app/tests export-ignore
+admin-app/tests/** export-ignore
+admin-app/.npmrc export-ignore
+admin-app/package.json export-ignore
+admin-app/package-lock.json export-ignore

@@ -1,9 +1,9 @@
 <?php
 
 define('ABSPATH', __DIR__ . '/');
-define('CORSIVO_FOCAL_POINT_FILE', dirname(__DIR__) . '/corsivo-focal-point.php');
-define('CORSIVO_FOCAL_POINT_URL', 'https://example.test/wp-content/plugins/corsivo-focal-point/');
-define('CORSIVO_FOCAL_POINT_VERSION', 'test');
+define('CORSIVO_MEDIA_FILE', dirname(__DIR__) . '/corsivo-media.php');
+define('CORSIVO_MEDIA_URL', 'https://example.test/wp-content/plugins/corsivo-media/');
+define('CORSIVO_MEDIA_VERSION', 'test');
 
 $test_actions = [];
 $test_page = [];
@@ -79,7 +79,7 @@ navigation_assert($test_assets === [], 'Media settings assets leaked onto anothe
 corsivo_focal_point_enqueue_settings_workspace('media_page_corsivo-media');
 navigation_assert(count($test_assets) === 3, 'The canonical Media page did not receive its complete workspace assets.');
 foreach ($test_assets as $asset) {
-	navigation_assert(str_starts_with($asset['url'], CORSIVO_FOCAL_POINT_URL), 'The Media interface depends on a sibling plugin asset.');
+	navigation_assert(str_starts_with($asset['url'], CORSIVO_MEDIA_URL), 'The Media interface depends on a sibling plugin asset.');
 }
 
 echo 'Corsivo Media navigation: ' . $test_assertions . " assertions passed.\n";

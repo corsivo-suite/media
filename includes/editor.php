@@ -40,8 +40,8 @@ function corsivo_focal_point_editor_config( $post_id = 0 ) {
 
 function corsivo_focal_point_admin_build_asset( $entry ) {
 	$entry      = sanitize_key( $entry );
-	$build_path = CORSIVO_FOCAL_POINT_PATH . 'admin-app/build/';
-	$build_url  = CORSIVO_FOCAL_POINT_URL . 'admin-app/build/';
+	$build_path = CORSIVO_MEDIA_PATH . 'admin-app/build/';
+	$build_url  = CORSIVO_MEDIA_URL . 'admin-app/build/';
 	$required   = array(
 		$entry . '.asset.php',
 		$entry . '.js',
@@ -93,15 +93,15 @@ function corsivo_focal_point_enqueue_editor_bundle( $entry, $script_handle, $fal
 
 	wp_enqueue_style(
 		$style_handle,
-		CORSIVO_FOCAL_POINT_URL . 'assets/editor.css',
+		CORSIVO_MEDIA_URL . 'assets/editor.css',
 		array( 'wp-components' ),
-		CORSIVO_FOCAL_POINT_VERSION
+		CORSIVO_MEDIA_VERSION
 	);
 	wp_enqueue_script(
 		$script_handle,
-		CORSIVO_FOCAL_POINT_URL . $fallback_script,
+		CORSIVO_MEDIA_URL . $fallback_script,
 		$fallback_dependencies,
-		CORSIVO_FOCAL_POINT_VERSION,
+		CORSIVO_MEDIA_VERSION,
 		true
 	);
 }
@@ -121,7 +121,7 @@ function corsivo_focal_point_enqueue_block_editor_assets() {
 		array( 'wp-components', 'wp-core-data', 'wp-data', 'wp-editor', 'wp-element', 'wp-i18n', 'wp-plugins' ),
 	);
 	wp_localize_script( 'corsivo-focal-point-editor', 'corsivoFocalPointEditor', corsivo_focal_point_editor_config( $post->ID ) );
-	wp_set_script_translations( 'corsivo-focal-point-editor', 'corsivo-focal-point' );
+	wp_set_script_translations( 'corsivo-focal-point-editor', 'corsivo-media' );
 }
 add_action( 'enqueue_block_editor_assets', 'corsivo_focal_point_enqueue_block_editor_assets' );
 
@@ -135,7 +135,7 @@ function corsivo_focal_point_add_classic_meta_boxes( $post_type, $post ) {
 
 	add_meta_box(
 		'corsivo-focal-point',
-		__( 'Focal Point', 'corsivo-focal-point' ),
+		__( 'Focal Point', 'corsivo-media' ),
 		'corsivo_focal_point_render_classic_meta_box',
 		$post_type,
 		'side',
@@ -192,7 +192,7 @@ function corsivo_focal_point_enqueue_classic_editor_assets( $hook_suffix ) {
 		array( 'wp-components', 'wp-element', 'wp-i18n' ),
 	);
 	wp_localize_script( 'corsivo-focal-point-classic-editor', 'corsivoFocalPointClassicEditor', corsivo_focal_point_editor_config( $post->ID ) );
-	wp_set_script_translations( 'corsivo-focal-point-classic-editor', 'corsivo-focal-point' );
+	wp_set_script_translations( 'corsivo-focal-point-classic-editor', 'corsivo-media' );
 }
 add_action( 'admin_enqueue_scripts', 'corsivo_focal_point_enqueue_classic_editor_assets' );
 
@@ -259,9 +259,9 @@ function corsivo_focal_point_render_save_notice() {
 
 	delete_transient( $transient_key );
 	$messages = array(
-		'attachment_changed'      => __( 'Il focal point non è stato salvato perché l’immagine in evidenza è cambiata durante la modifica. Verifica la posizione e salva di nuovo.', 'corsivo-focal-point' ),
-		'revision_restore_failed' => __( 'Il focal point non è stato ripristinato completamente. Verifica la posizione prima di continuare.', 'corsivo-focal-point' ),
-		'write_failed'            => __( 'Il focal point non è stato salvato perché la scrittura dei metadati non è riuscita. Verifica e salva di nuovo.', 'corsivo-focal-point' ),
+		'attachment_changed'      => __( 'Il focal point non è stato salvato perché l’immagine in evidenza è cambiata durante la modifica. Verifica la posizione e salva di nuovo.', 'corsivo-media' ),
+		'revision_restore_failed' => __( 'Il focal point non è stato ripristinato completamente. Verifica la posizione prima di continuare.', 'corsivo-media' ),
+		'write_failed'            => __( 'Il focal point non è stato salvato perché la scrittura dei metadati non è riuscita. Verifica e salva di nuovo.', 'corsivo-media' ),
 	);
 	$message  = $messages[ $reason ] ?? $messages['write_failed'];
 

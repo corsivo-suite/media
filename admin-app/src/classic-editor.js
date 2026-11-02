@@ -152,7 +152,7 @@ const ClassicFocalPointPicker = ( { node } ) => {
 			<p className="description">
 				{ __(
 					'Imposta un’immagine in evidenza per configurare il focal point.',
-					'corsivo-focal-point'
+					'corsivo-media'
 				) }
 			</p>
 		);
@@ -163,7 +163,7 @@ const ClassicFocalPointPicker = ( { node } ) => {
 			<Notice status="warning" isDismissible={ false }>
 				{ __(
 					'L’anteprima dell’immagine non è disponibile.',
-					'corsivo-focal-point'
+					'corsivo-media'
 				) }
 			</Notice>
 		);
@@ -173,13 +173,13 @@ const ClassicFocalPointPicker = ( { node } ) => {
 		<>
 			<FocalPointControl
 				className="corsivo-focal-point-picker"
-				label={ __( 'Punto focale', 'corsivo-focal-point' ) }
+				label={ __( 'Punto focale', 'corsivo-media' ) }
 				url={ featuredImage.url }
 				value={ toControlValue( position ) }
 				onChange={ updatePosition }
 				resetLabel={ __(
 					'Reimposta al centro',
-					'corsivo-focal-point'
+					'corsivo-media'
 				) }
 			/>
 			{ hasChanges && (

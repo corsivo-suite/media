@@ -1,8 +1,8 @@
 {
-  "name": "corsivo-focal-point-admin-app",
+  "name": "corsivo-media-admin-app",
   "version": "0.1.0",
   "private": true,
-  "description": "Corsivo Focal Point editor interfaces.",
+  "description": "Corsivo Media editor interfaces.",
   "license": "GPL-2.0-or-later",
   "scripts": {
     "build": "wp-scripts build src/editor.js src/classic-editor.js --output-path=build",
