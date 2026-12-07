@@ -24,3 +24,17 @@
 		width: auto;
 	}
 }
+
+.media_page_corsivo-media .corsivo-media-breakpoints {
+	max-width: 760px;
+}
+
+.media_page_corsivo-media .corsivo-media-breakpoints th,
+.media_page_corsivo-media .corsivo-media-breakpoints td {
+	padding: 12px;
+	vertical-align: middle;
+}
+
+.media_page_corsivo-media .corsivo-media-breakpoints input[type="text"] {
+	width: 100%;
+}

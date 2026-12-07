@@ -18,6 +18,7 @@ function corsivo_focal_point_uninstall_site() {
 		'_corsivo_focal_point_y',
 		'_corsivo_focal_point_attachment_id',
 		'_corsivo_focal_point_revision_version',
+		'_corsivo_media_featured_images',
 	);
 
 	foreach ( $meta_keys as $meta_key ) {

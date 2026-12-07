@@ -46,9 +46,9 @@ $source = file_get_contents( $plugin_file );
 
 foreach ( array(
 	'Plugin Name' => 'Corsivo Media',
-	'Version' => '1.4.0',
+	'Version' => '1.5.1',
 	'Text Domain' => 'corsivo-media',
-	'Update URI' => 'https://plugins.corsivo.dev/corsivo-media',
+	'Update URI' => 'https://www.corsivo.dev/plugins/corsivo-media',
 ) as $header => $expected ) {
 	preg_match( '/^\s*\*\s*' . preg_quote( $header, '/' ) . ':\s*(.+)$/m', $source, $match );
 	identity_assert( trim( $match[1] ?? '' ) === $expected, 'The published plugin header is incorrect: ' . $header );
@@ -61,7 +61,7 @@ set_error_handler( static function ( $severity, $message, $file, $line ) {
 try {
 	require $plugin_file;
 
-	identity_assert( CORSIVO_MEDIA_VERSION === '1.4.0', 'The bootstrap version differs from the release header.' );
+	identity_assert( CORSIVO_MEDIA_VERSION === '1.5.1', 'The bootstrap version differs from the release header.' );
 	identity_assert( realpath( CORSIVO_MEDIA_FILE ) === realpath( $plugin_file ), 'The bootstrap identifies another main file.' );
 	identity_assert( CORSIVO_MEDIA_PATH === plugin_dir_path( $plugin_file ), 'Plugin resources resolve outside Corsivo Media.' );
 	identity_assert( CORSIVO_MEDIA_URL === 'https://example.test/wp-content/plugins/corsivo-media/', 'Plugin URLs retain the previous directory.' );

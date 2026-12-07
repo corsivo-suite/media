@@ -1,12 +1,12 @@
 # Corsivo Media
 
-Versione 1.4.0 — 02/11/2026. Repository: [corsivo-suite/media](https://github.com/corsivo-suite/media).
+Versione 1.5.1 — 07/12/2026. Repository: [corsivo-suite/media](https://github.com/corsivo-suite/media).
 
-Punto focale per le immagini in evidenza e ottimizzazione dei nuovi caricamenti JPEG/PNG: qualità, dimensioni massime e conversione WebP. I moduli sono indipendenti e non richiedono altri plugin Corsivo.
+Immagini in evidenza diverse per breakpoint della finestra, punto focale e ottimizzazione dei nuovi caricamenti JPEG/PNG: qualità, dimensioni massime e conversione WebP. I moduli sono indipendenti e non richiedono altri plugin Corsivo.
 
 ## Installazione e identità del plugin
 
-Richiede WordPress 6.6+ e PHP 8.1+. Installare il pacchetto con la cartella `corsivo-media` dentro `wp-content/plugins/`, quindi attivare **Corsivo Media**. Il file principale è `corsivo-media.php`, lo slug e il text domain sono `corsivo-media`, l'header `Update URI` è `https://plugins.corsivo.dev/corsivo-media`. I bundle compilati sono inclusi: l'installazione e l'uso non richiedono Node, npm o altri plugin Corsivo.
+Richiede WordPress 6.6+ e PHP 8.1+. Installare il pacchetto con la cartella `corsivo-media` dentro `wp-content/plugins/`, quindi attivare **Corsivo Media**. Il file principale è `corsivo-media.php`, lo slug e il text domain sono `corsivo-media`, l'header `Update URI` è `https://www.corsivo.dev/plugins/corsivo-media`. I bundle compilati sono inclusi: l'installazione e l'uso non richiedono Node, npm o altri plugin Corsivo.
 
 ### Migrazione da Corsivo Focal Point
 
@@ -20,13 +20,35 @@ L'option `corsivo_focal_point_settings`, i meta `_corsivo_focal_point_*`, le cos
 
 ## Scopo e confini
 
-La pagina **Media → Impostazioni media** (`upload.php?page=corsivo-media`) usa il workspace Corsivo con cinque sezioni laterali: Punto focale, Ottimizzazione, Formati, Integrazioni e Dati. Tutti i campi restano nello stesso form: cambiare sezione non perde le modifiche e il salvataggio comprende l'intera configurazione. Gli asset del workspace sono inclusi nel plugin. I precedenti collegamenti a `corsivo-focal-point` reindirizzano alla nuova pagina.
+La pagina **Media → Impostazioni media** (`upload.php?page=corsivo-media`) usa il workspace Corsivo con sei sezioni laterali: Punto focale, Immagini responsive, Ottimizzazione, Formati, Integrazioni e Dati. Tutti i campi restano nello stesso form: cambiare sezione non perde le modifiche e il salvataggio comprende l'intera configurazione. Gli asset del workspace sono inclusi nel plugin. I precedenti collegamenti a `corsivo-focal-point` reindirizzano alla nuova pagina.
 
 Il test `node tests/admin-workspace.cjs` (con jsdom disponibile nel percorso dei moduli Node) verifica pannelli, conservazione dei valori, invio completo, avviso sulle modifiche e visibilità dei campi non validi.
 
 Il modulo Punto focale conserva il soggetto importante quando una featured image viene mostrata con `object-fit: cover`. Questo modulo non genera crop e non modifica i file: aggiunge `object-position` al markup già prodotto da WordPress o dalle integrazioni abilitate. Può essere disattivato senza cancellare le coordinate.
 
 Il dato appartiene al post, ma è legato all'ID dell'immagine in evidenza corrente. Se la featured image cambia, le vecchie coordinate restano persistite ma inattive finché l'editor non salva una nuova associazione. Il valore centrale 50/50 è il default e non aggiunge stile al frontend.
+
+## Immagini in evidenza responsive
+
+Il modulo si abilita in **Media → Impostazioni media → Immagini responsive**, indipendentemente dal punto focale. Si scelgono i post type e fino a 12 fasce, ciascuna con nome e larghezza massima della finestra in pixel CSS (1–10000). Le soglie iniziali sono Mobile fino a 767 px e Tablet fino a 1023 px. Nomi e soglie sono modificabili; le fasce vengono ordinate per larghezza al salvataggio.
+
+Nell’editor Gutenberg compare il pannello **Immagini per breakpoint**; nell’editor classico un meta box equivalente. Ogni fascia offre selezione/caricamento dalla libreria media, anteprima, sostituzione e rimozione. Le immagini vengono salvate insieme al contenuto. L’immagine in evidenza nativa resta la base per le finestre oltre l’ultima soglia.
+
+Una fascia senza immagine eredita la prima variante disponibile nelle fasce più grandi, poi la principale. Se manca anche la principale, la variante della fascia più grande assegnata diventa la base. Esempi con le soglie iniziali:
+
+| Immagini assegnate | Fino a 767 px | Da oltre 767 a 1023 px | Oltre 1023 px |
+|---|---|---|---|
+| Mobile, Tablet, principale | Mobile | Tablet | Principale |
+| Tablet, principale | Tablet | Tablet | Principale |
+| Mobile, principale | Mobile | Principale | Principale |
+| Solo principale | Principale | Principale | Principale |
+| Mobile e Tablet, senza principale | Mobile | Tablet | Tablet |
+
+Il frontend usa `<picture>` e `<source media="(max-width: …px)">`, conservando `srcset`, classi, stile, caricamento e attributi dell’`img`. La selezione segue il viewport anche al ridimensionamento, senza JavaScript o riconoscimento del dispositivo sul server. Il punto focale del contenuto, quando presente, rimane condiviso dalle varianti.
+
+Sono supportati `the_post_thumbnail()` / `get_the_post_thumbnail()` e il blocco core **Immagine in evidenza**, anche nei Query Loop. Template che costruiscono manualmente un’immagine da `get_the_post_thumbnail_url()` o `wp_get_attachment_image()` non passano dal filtro delle featured image. Gallery WooCommerce, immagini social e immagini di sfondo non vengono convertite in picture dal modulo. Nei temi con selettori come `figure > img`, adattare il selettore a `figure img` per includere il tag img dentro picture.
+
+La mappa `{ breakpoint_id: attachment_id }` è conservata nel meta `_corsivo_media_featured_images`, con schema REST object e autorizzazione `edit_post`. Le revisioni e gli autosave sono gestiti dal core per i tipi che li supportano. Ogni fascia conserva un ID stabile quando cambia nome o soglia; eliminare una fascia la rimuove dal rendering e lascia i suoi dati salvati nel contenuto. Una nuova fascia riceve un nuovo ID. Disabilitare il modulo conserva i dati; il cleanup alla disinstallazione li elimina solo se richiesto nelle opzioni.
 
 ## Ottimizzazione dei nuovi media
 
@@ -44,7 +66,7 @@ L'identità di installazione è `corsivo-media`; lo storage e le API focal point
 
 `includes/media-processing.php` registra i file appena passati da `wp_handle_upload` (upload e sideload) e li associa agli ID appena inseriti tramite `add_attachment`. Il contesto esiste soltanto nella richiesta corrente e viene consumato alla prima generazione dei metadata: il solo argomento `create` di `wp_generate_attachment_metadata` non è sufficiente per autorizzare un'elaborazione, perché WordPress lo usa anche nelle rigenerazioni.
 
-Il motore usa `big_image_size_threshold`, `image_editor_output_format` e `wp_editor_set_quality` soltanto nel contesto autorizzato. WordPress genera full e miniature e conserva `original_image`. Per un JPEG piccolo che richiede solo qualità viene prodotta una copia `-optimized`, adottata soltanto se più leggera. I PNG animati sono esclusi leggendo il chunk `acTL`; il ridimensionamento PNG conserva la trasparenza. Non ci sono nuove tabelle, option di coda o meta proprietari del processo.
+Il motore usa `big_image_size_threshold`, `image_editor_output_format` e `wp_editor_set_quality` soltanto nel contesto autorizzato. WordPress genera full e miniature e conserva `original_image`. Per un JPEG piccolo che richiede solo qualità viene prodotta una copia `-optimized`, adottata soltanto se più leggera. I PNG animati sono esclusi leggendo il chunk `acTL`; il ridimensionamento PNG conserva la trasparenza. Non ci sono nuove tabelle, option di coda o meta proprietari del processo di ottimizzazione.
 
 Se un WebP omonimo o un suo derivato esiste già, la conversione di quel caricamento viene saltata per preservare i file precedenti. Se l'encoder non è disponibile o una scrittura fallisce, si conserva il risultato valido disponibile nel formato originale. Non vengono sostituiti URL salvati nei contenuti esistenti.
 
@@ -62,11 +84,11 @@ WooCommerce e WPML sono integrazioni facoltative e devono essere abilitate nelle
 
 `corsivo-media.php` definisce versione e chiavi meta, carica settings, media processing, data, editor, frontend e integrazioni, quindi registra l'activation hook. Su `plugins_loaded` a priorità 5 viene creata l'option predefinita se manca; l'attivazione esegue lo stesso setup sul sito corrente o, in network activation, su tutti i blog in batch da 100 con `switch_to_blog()`.
 
-Non registra cron o operazioni di deactivation. La disinstallazione è conservativa per default. Se `delete_on_uninstall` è attivo, `uninstall.php` attraversa ogni sito, elimina le quattro chiavi meta con verifica fisica, quindi elimina e verifica l'option; un errore interrompe il cleanup con eccezione.
+Non registra cron o operazioni di deactivation. La disinstallazione è conservativa per default. Se `delete_on_uninstall` è attivo, `uninstall.php` attraversa ogni sito, elimina le cinque chiavi meta con verifica fisica, quindi elimina e verifica l'option; un errore interrompe il cleanup con eccezione.
 
 ## Architettura
 
-`settings.php` gestisce option e pagina Impostazioni. `data.php` è il dominio: post type, sanitizzazione, letture, scrittura coordinata, revisioni e autosave. `editor.php` decide block/classic editor, registra pannello/meta box e coordina i save REST e form. `frontend.php` riscrive il primo `img`. `integrations.php` aggancia WooCommerce e implementa la policy WPML copy-once.
+`settings.php` gestisce option e pagina Impostazioni. `responsive-images.php` registra il meta delle varianti e genera il picture; `responsive-editor.php` carica il pannello Gutenberg e il meta box classico autonomi, senza dipendenze di build. `data.php` è il dominio: post type, sanitizzazione, letture, scrittura coordinata, revisioni e autosave. `editor.php` decide block/classic editor, registra pannello/meta box e coordina i save REST e form. `frontend.php` riscrive il primo `img`. `integrations.php` aggancia WooCommerce e implementa la policy WPML copy-once.
 
 `admin-app` compila due entry JavaScript pure: `editor.js` monta un `PluginDocumentSettingPanel`; `classic-editor.js` monta lo stesso controllo nel meta box e osserva il cambio featured image. Il loader PHP accetta soltanto build complete con manifest, JS, CSS LTR e CSS RTL; in caso contrario conserva il fallback legacy sotto `assets/`.
 
@@ -80,7 +102,8 @@ Non ci sono tabelle custom.
 | `_corsivo_focal_point_y` | post meta integer | Coordinata 0–100, default 50. |
 | `_corsivo_focal_point_attachment_id` | post meta integer | ID attachment cui si riferiscono le coordinate; default 0. |
 | `_corsivo_focal_point_revision_version` | revision meta | Marker `1:<sha256>` usato per attestare uno snapshot completo. |
-| `corsivo_focal_point_settings` | option autoload | `focal_point_enabled`, `post_types`, `woocommerce_enabled`, `wpml_copy_once_enabled`, `delete_on_uninstall`, `optimization_enabled`, `image_quality`, `max_dimension`, `webp_enabled`. |
+| `_corsivo_media_featured_images` | post meta object | Mappa ID stabile della fascia → ID immagine; revisioni native dove supportate. |
+| `corsivo_focal_point_settings` | option autoload | `focal_point_enabled`, `post_types`, `woocommerce_enabled`, `wpml_copy_once_enabled`, `delete_on_uninstall`, `optimization_enabled`, `image_quality`, `max_dimension`, `webp_enabled`, `responsive_enabled`, `responsive_post_types`, `responsive_breakpoints`. |
 
 I tre meta pubblici sono `single`, `integer`, esposti nel REST core e autorizzati con `edit_post` sul contenuto. Le coordinate vengono arrotondate e clampate; input non numerico o infinito torna a 50. `corsivo_focal_point_update_position()` deduplica eventuali righe multiple, applica i tre valori e tenta un rollback verificato se una scrittura fallisce.
 
@@ -124,7 +147,7 @@ Gli errori applicativi vengono serializzati nell'error log e inviati a `corsivo_
 
 ## Configurazione
 
-L'option predefinita abilita soltanto `post`. Il filtro `corsivo_focal_point_post_types` consente ai site plugin di aggiungere CPT, ma il risultato finale deve esistere e supportare thumbnail. WooCommerce, WPML e cancellazione dati sono opt-in. L'header `Update URI` punta a `https://plugins.corsivo.dev/corsivo-media`.
+L'option predefinita abilita soltanto `post`. Il filtro `corsivo_focal_point_post_types` consente ai site plugin di aggiungere CPT, ma il risultato finale deve esistere e supportare thumbnail. WooCommerce, WPML e cancellazione dati sono opt-in. L'header `Update URI` punta a `https://www.corsivo.dev/plugins/corsivo-media`.
 
 ## Build, lingue e test
 
@@ -142,10 +165,13 @@ npm run check
 
 `admin-app/build` contiene le due entry, i manifest e le varianti CSS LTR/RTL. `assets/editor.js`, `assets/classic-editor.js` e `assets/editor.css` restano fallback runtime. Il working tree non contiene `.po`, `.mo`, `.pot` o JSON di traduzione; `wp_set_script_translations()` usa il text domain `corsivo-media`, ma non c'è un catalogo locale distribuito.
 
+I test JavaScript `responsive-settings.cjs` e `admin-workspace.cjs` richiedono jsdom nel percorso dei moduli Node. `responsive-browser.cjs` richiede Playwright con Chromium o Google Chrome installato; accetta anche `PLAYWRIGHT_CHROMIUM_EXECUTABLE`. Il pannello responsive usa asset JavaScript autonomi inclusi nel plugin e non richiede ricompilazione.
+
 Con plugin attivo e WordPress caricato:
 
 ```sh
 wp eval-file wp-content/plugins/corsivo-media/tests/smoke.php
+wp eval-file wp-content/plugins/corsivo-media/tests/responsive-images-smoke.php
 ```
 
 Lo smoke copre sanitizzazione, rendering HTML, schema REST, deduplica/rollback, autosave, integrità e restore revisioni, WPML copy-once e diagnostica. Crea contenuti temporanei e fallisce con `RuntimeException` se trova errori. `.distignore` esclude `tests/` dal pacchetto.
@@ -157,6 +183,10 @@ La nuova gestione media si verifica senza database:
 ```sh
 php tests/admin-navigation.php
 php tests/media-settings.php
+php tests/responsive-images.php
+node tests/responsive-editor.cjs
+node tests/responsive-settings.cjs
+node tests/responsive-browser.cjs
 php tests/media-processing-real.php
 ```
 

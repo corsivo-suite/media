@@ -15,7 +15,39 @@ function corsivo_focal_point_default_settings() {
 		'image_quality'          => 82,
 		'max_dimension'          => 2560,
 		'webp_enabled'           => false,
+		'responsive_enabled'     => false,
+		'responsive_post_types'  => array( 'post' ),
+		'responsive_breakpoints' => array(
+			array( 'id' => 'mobile', 'label' => 'Mobile', 'max_width' => 767 ),
+			array( 'id' => 'tablet', 'label' => 'Tablet', 'max_width' => 1023 ),
+		),
 	);
+}
+
+function corsivo_media_sanitize_breakpoints( $breakpoints ) {
+	if ( ! is_array( $breakpoints ) ) {
+		return array();
+	}
+	$result = array();
+	$widths = array();
+	foreach ( $breakpoints as $breakpoint ) {
+		if ( ! is_array( $breakpoint ) || count( $result ) >= 12 ) {
+			continue;
+		}
+		$id    = is_string( $breakpoint['id'] ?? null ) ? sanitize_key( $breakpoint['id'] ) : '';
+		$label = is_string( $breakpoint['label'] ?? null ) ? sanitize_text_field( $breakpoint['label'] ) : '';
+		$width = $breakpoint['max_width'] ?? null;
+		if ( ! preg_match( '/^[a-z][a-z0-9_-]{0,63}$/D', $id ) || '' === $label || isset( $result[ $id ] )
+			|| ! is_scalar( $width ) || ! preg_match( '/^[0-9]+$/D', (string) $width )
+			|| (float) $width < 1 || (float) $width > 10000 || isset( $widths[ (int) $width ] ) ) {
+			continue;
+		}
+		$result[ $id ] = array( 'id' => $id, 'label' => $label, 'max_width' => (int) $width );
+		$widths[ (int) $width ] = true;
+	}
+	$result = array_values( $result );
+	usort( $result, static fn( $first, $second ) => $first['max_width'] <=> $second['max_width'] );
+	return $result;
 }
 
 function corsivo_media_setting_integer( $value, $default, $minimum, $maximum ) {
@@ -27,11 +59,13 @@ function corsivo_media_setting_integer( $value, $default, $minimum, $maximum ) {
 
 function corsivo_media_normalize_settings( $settings ) {
 	$defaults = corsivo_focal_point_default_settings();
-	foreach ( array( 'focal_point_enabled', 'optimization_enabled', 'webp_enabled' ) as $key ) {
+	foreach ( array( 'focal_point_enabled', 'optimization_enabled', 'webp_enabled', 'responsive_enabled' ) as $key ) {
 		$settings[ $key ] = in_array( $settings[ $key ] ?? $defaults[ $key ], array( true, 1, '1' ), true );
 	}
 	$settings['image_quality'] = corsivo_media_setting_integer( $settings['image_quality'] ?? 82, 82, 40, 100 );
 	$settings['max_dimension'] = corsivo_media_setting_integer( $settings['max_dimension'] ?? 2560, 2560, 256, 8192 );
+	$settings['responsive_post_types'] = corsivo_focal_point_sanitize_post_types( $settings['responsive_post_types'] ?? $defaults['responsive_post_types'] );
+	$settings['responsive_breakpoints'] = corsivo_media_sanitize_breakpoints( $settings['responsive_breakpoints'] ?? $defaults['responsive_breakpoints'] );
 	return $settings;
 }
 
@@ -108,8 +142,21 @@ function corsivo_focal_point_sanitize_settings( $input ) {
 	);
 	// Older integrations may still submit only the historical focal point fields.
 	$current = corsivo_focal_point_get_settings();
-	foreach ( array( 'focal_point_enabled', 'optimization_enabled', 'image_quality', 'max_dimension', 'webp_enabled' ) as $key ) {
+	foreach ( array( 'focal_point_enabled', 'optimization_enabled', 'image_quality', 'max_dimension', 'webp_enabled', 'responsive_enabled', 'responsive_post_types', 'responsive_breakpoints' ) as $key ) {
 		$settings[ $key ] = array_key_exists( $key, $input ) ? $input[ $key ] : $current[ $key ];
+	}
+	$settings['responsive_post_types'] = array_values( array_intersect( corsivo_focal_point_sanitize_post_types( $settings['responsive_post_types'] ), array_keys( corsivo_media_responsive_available_post_types() ) ) );
+	if ( array_key_exists( 'responsive_breakpoints', $input ) ) {
+		$rows = $input['responsive_breakpoints'];
+		if ( '' === $rows ) {
+			$rows = array();
+		}
+		$clean = corsivo_media_sanitize_breakpoints( $rows );
+		if ( ! is_array( $rows ) || count( $clean ) !== count( $rows ) ) {
+			add_settings_error( CORSIVO_FOCAL_POINT_SETTINGS_OPTION, 'invalid_breakpoints', __( 'Breakpoint non salvati: usa nomi e larghezze valide, senza duplicati, da 1 a 10000 px (massimo 12 fasce).', 'corsivo-media' ) );
+			$clean = $current['responsive_breakpoints'];
+		}
+		$settings['responsive_breakpoints'] = $clean;
 	}
 	return corsivo_media_normalize_settings( $settings );
 }
@@ -173,15 +220,84 @@ function corsivo_focal_point_enqueue_settings_workspace( $hook ) {
 	}
 	wp_enqueue_style( 'corsivo-focal-point-workspace', CORSIVO_MEDIA_URL . 'assets/admin-workspace.css', array(), CORSIVO_MEDIA_VERSION );
 	wp_enqueue_style( 'corsivo-media-settings', CORSIVO_MEDIA_URL . 'assets/media-settings.css', array( 'corsivo-focal-point-workspace' ), CORSIVO_MEDIA_VERSION );
+	wp_enqueue_script( 'corsivo-media-responsive-settings', CORSIVO_MEDIA_URL . 'assets/responsive-settings.js', array(), CORSIVO_MEDIA_VERSION, true );
 	wp_enqueue_script( 'corsivo-focal-point-workspace', CORSIVO_MEDIA_URL . 'assets/admin-workspace.js', array(), CORSIVO_MEDIA_VERSION, true );
 }
 add_action( 'admin_enqueue_scripts', 'corsivo_focal_point_enqueue_settings_workspace' );
+
+function corsivo_media_responsive_available_post_types() {
+	return array_filter(
+		get_post_types( array( 'show_ui' => true ), 'objects' ),
+		static fn( $post_type ) => post_type_supports( $post_type->name, 'thumbnail' )
+	);
+}
+
+function corsivo_media_render_breakpoint_row( $breakpoint, $index ) {
+	$prefix = CORSIVO_FOCAL_POINT_SETTINGS_OPTION . '[responsive_breakpoints][' . $index . ']';
+	?>
+	<tr data-corsivo-breakpoint>
+		<td>
+			<input type="hidden" name="<?php echo esc_attr( $prefix ); ?>[id]" value="<?php echo esc_attr( $breakpoint['id'] ); ?>" data-breakpoint-id>
+			<label class="screen-reader-text" for="corsivo-breakpoint-label-<?php echo esc_attr( $index ); ?>"><?php esc_html_e( 'Nome della fascia', 'corsivo-media' ); ?></label>
+			<input type="text" id="corsivo-breakpoint-label-<?php echo esc_attr( $index ); ?>" name="<?php echo esc_attr( $prefix ); ?>[label]" value="<?php echo esc_attr( $breakpoint['label'] ); ?>" maxlength="80" required data-breakpoint-label>
+		</td>
+		<td>
+			<label class="screen-reader-text" for="corsivo-breakpoint-width-<?php echo esc_attr( $index ); ?>"><?php esc_html_e( 'Larghezza massima della finestra in pixel', 'corsivo-media' ); ?></label>
+			<input type="number" class="small-text" id="corsivo-breakpoint-width-<?php echo esc_attr( $index ); ?>" name="<?php echo esc_attr( $prefix ); ?>[max_width]" value="<?php echo esc_attr( $breakpoint['max_width'] ); ?>" min="1" max="10000" step="1" required data-breakpoint-width> px
+		</td>
+		<td><button type="button" class="button-link-delete" data-breakpoint-remove><?php esc_html_e( 'Rimuovi', 'corsivo-media' ); ?></button></td>
+	</tr>
+	<?php
+}
+
+function corsivo_media_render_responsive_settings( $settings ) {
+	$option = CORSIVO_FOCAL_POINT_SETTINGS_OPTION;
+	?>
+	<section id="responsive" data-corsivo-section="responsive" aria-labelledby="media-responsive-title">
+		<h2 id="media-responsive-title"><?php esc_html_e( 'Immagini responsive', 'corsivo-media' ); ?></h2>
+		<p><?php esc_html_e( 'Scegli immagini in evidenza diverse in base alla larghezza della finestra. Le alternative si impostano dentro ogni contenuto.', 'corsivo-media' ); ?></p>
+		<table class="form-table" role="presentation">
+			<tr>
+				<th scope="row"><?php esc_html_e( 'Immagini per breakpoint', 'corsivo-media' ); ?></th>
+				<td><label>
+					<input type="hidden" name="<?php echo esc_attr( $option ); ?>[responsive_enabled]" value="0">
+					<input type="checkbox" name="<?php echo esc_attr( $option ); ?>[responsive_enabled]" value="1" <?php checked( $settings['responsive_enabled'] ); ?>>
+					<?php esc_html_e( 'Abilita le immagini in evidenza responsive', 'corsivo-media' ); ?>
+				</label><p class="description"><?php esc_html_e( 'Il modulo funziona anche con il punto focale disattivato. Disattivandolo conservi tutte le immagini assegnate.', 'corsivo-media' ); ?></p></td>
+			</tr>
+			<tr>
+				<th scope="row"><?php esc_html_e( 'Post type abilitati', 'corsivo-media' ); ?></th>
+				<td><fieldset>
+					<input type="hidden" name="<?php echo esc_attr( $option ); ?>[responsive_post_types][]" value="">
+					<?php foreach ( corsivo_media_responsive_available_post_types() as $post_type ) : ?>
+						<label><input type="checkbox" name="<?php echo esc_attr( $option ); ?>[responsive_post_types][]" value="<?php echo esc_attr( $post_type->name ); ?>" <?php checked( in_array( $post_type->name, $settings['responsive_post_types'], true ) ); ?>> <?php echo esc_html( $post_type->labels->name ); ?> <code><?php echo esc_html( $post_type->name ); ?></code></label><br>
+					<?php endforeach; ?>
+				</fieldset></td>
+			</tr>
+		</table>
+		<h3><?php esc_html_e( 'Breakpoint della finestra', 'corsivo-media' ); ?></h3>
+		<p id="corsivo-breakpoints-help"><?php esc_html_e( 'Indica una larghezza massima in pixel CSS per ogni fascia (massimo 12). Al salvataggio le fasce vengono ordinate dalla più piccola alla più grande. Nomi e soglie si possono cambiare senza perdere le immagini assegnate.', 'corsivo-media' ); ?></p>
+		<div data-corsivo-breakpoints data-breakpoint-limit="12" data-duplicate-message="<?php esc_attr_e( 'Ogni fascia deve avere una larghezza diversa.', 'corsivo-media' ); ?>">
+			<input type="hidden" name="<?php echo esc_attr( $option ); ?>[responsive_breakpoints]" value="">
+			<table class="widefat corsivo-media-breakpoints" aria-describedby="corsivo-breakpoints-help">
+				<thead><tr><th scope="col"><?php esc_html_e( 'Nome della fascia', 'corsivo-media' ); ?></th><th scope="col"><?php esc_html_e( 'Larghezza massima', 'corsivo-media' ); ?></th><th scope="col"><?php esc_html_e( 'Azioni', 'corsivo-media' ); ?></th></tr></thead>
+				<tbody data-breakpoint-rows>
+					<?php foreach ( $settings['responsive_breakpoints'] as $index => $breakpoint ) { corsivo_media_render_breakpoint_row( $breakpoint, $index ); } ?>
+				</tbody>
+			</table>
+			<p><button type="button" class="button" data-breakpoint-add><?php esc_html_e( 'Aggiungi breakpoint', 'corsivo-media' ); ?></button></p>
+			<template data-breakpoint-template><?php corsivo_media_render_breakpoint_row( array( 'id' => '', 'label' => '', 'max_width' => '' ), '__index__' ); ?></template>
+		</div>
+		<p class="corsivo-media-note"><?php esc_html_e( 'Oltre l’ultima soglia viene usata l’immagine in evidenza principale. Se una fascia è vuota, eredita la prima immagine disponibile nelle fasce più grandi, poi quella principale. Se manca anche la principale, viene usata la variante più grande disponibile. La scelta si aggiorna anche ridimensionando la finestra.', 'corsivo-media' ); ?></p>
+	</section>
+	<?php
+}
 
 function corsivo_media_render_upload_settings( $settings ) {
 	$option = CORSIVO_FOCAL_POINT_SETTINGS_OPTION;
 	$webp_supported = wp_image_editor_supports( array( 'mime_type' => 'image/webp' ) );
 	?>
-	<section id="media-section-optimization" data-corsivo-section="optimization" aria-labelledby="media-optimization-title">
+	<section id="optimization" data-corsivo-section="optimization" aria-labelledby="media-optimization-title">
 		<h2 id="media-optimization-title"><?php esc_html_e( 'Ottimizzazione', 'corsivo-media' ); ?></h2>
 		<p><?php esc_html_e( 'Riduci il peso e le dimensioni delle nuove immagini JPEG e PNG. Il file originale viene conservato.', 'corsivo-media' ); ?></p>
 		<table class="form-table" role="presentation">
@@ -208,7 +324,7 @@ function corsivo_media_render_upload_settings( $settings ) {
 		</table>
 		<p class="corsivo-media-note"><?php esc_html_e( 'L’originale resta disponibile: conservare sia l’originale sia la versione ottimizzata può aumentare lo spazio occupato sul server.', 'corsivo-media' ); ?></p>
 	</section>
-	<section id="media-section-formats" data-corsivo-section="formats" aria-labelledby="media-formats-title">
+	<section id="formats" data-corsivo-section="formats" aria-labelledby="media-formats-title">
 		<h2 id="media-formats-title"><?php esc_html_e( 'Formati', 'corsivo-media' ); ?></h2>
 		<p><?php esc_html_e( 'Scegli il formato delle nuove immagini. La conversione può essere attivata anche senza cambiare qualità e dimensioni.', 'corsivo-media' ); ?></p>
 		<table class="form-table" role="presentation">
@@ -242,7 +358,7 @@ function corsivo_focal_point_render_settings_page() {
 	?>
 	<div class="wrap corsivo-admin-workspace" data-corsivo-workspace>
 		<h1><?php echo esc_html__( 'Corsivo Media', 'corsivo-media' ); ?></h1>
-		<p><?php echo esc_html__( 'Gestisci il punto focale e prepara le nuove immagini per il sito. Le impostazioni di ottimizzazione e formato si applicano solo ai nuovi caricamenti.', 'corsivo-media' ); ?></p>
+		<p><?php echo esc_html__( 'Gestisci il punto focale, le immagini responsive e i nuovi caricamenti. Le impostazioni di ottimizzazione e formato si applicano solo ai nuovi caricamenti.', 'corsivo-media' ); ?></p>
 		<?php settings_errors(); ?>
 
 		<form method="post" action="options.php">
@@ -250,13 +366,14 @@ function corsivo_focal_point_render_settings_page() {
 			<div class="corsivo-admin-workspace__layout">
 				<nav class="corsivo-admin-workspace__sidebar" aria-label="<?php esc_attr_e( 'Impostazioni media', 'corsivo-media' ); ?>">
 					<a class="corsivo-admin-workspace__section" href="#contents" data-corsivo-section-link><?php esc_html_e( 'Punto focale', 'corsivo-media' ); ?></a>
+					<a class="corsivo-admin-workspace__section" href="#responsive" data-corsivo-section-link><?php esc_html_e( 'Immagini responsive', 'corsivo-media' ); ?></a>
 					<a class="corsivo-admin-workspace__section" href="#optimization" data-corsivo-section-link><?php esc_html_e( 'Ottimizzazione', 'corsivo-media' ); ?></a>
 					<a class="corsivo-admin-workspace__section" href="#formats" data-corsivo-section-link><?php esc_html_e( 'Formati', 'corsivo-media' ); ?></a>
 					<a class="corsivo-admin-workspace__section" href="#integrations" data-corsivo-section-link><?php esc_html_e( 'Integrazioni', 'corsivo-media' ); ?></a>
 					<a class="corsivo-admin-workspace__section" href="#data" data-corsivo-section-link><?php esc_html_e( 'Dati', 'corsivo-media' ); ?></a>
 				</nav>
 				<div class="corsivo-admin-workspace__content">
-			<section id="focal-section-contents" data-corsivo-section="contents" aria-labelledby="focal-contents-title">
+			<section id="contents" data-corsivo-section="contents" aria-labelledby="focal-contents-title">
 
 			<h2 id="focal-contents-title"><?php echo esc_html__( 'Punto focale', 'corsivo-media' ); ?></h2>
 			<p><?php esc_html_e( 'Scegli il soggetto da mantenere visibile nelle immagini in evidenza. Ogni contenuto conserva la propria inquadratura.', 'corsivo-media' ); ?></p>
@@ -293,8 +410,9 @@ function corsivo_focal_point_render_settings_page() {
 			</table>
 
 			</section>
+			<?php corsivo_media_render_responsive_settings( $settings ); ?>
 			<?php corsivo_media_render_upload_settings( $settings ); ?>
-			<section id="focal-section-integrations" data-corsivo-section="integrations" aria-labelledby="focal-integrations-title">
+			<section id="integrations" data-corsivo-section="integrations" aria-labelledby="focal-integrations-title">
 			<h2 id="focal-integrations-title"><?php echo esc_html__( 'Integrazioni', 'corsivo-media' ); ?></h2>
 			<table class="form-table" role="presentation">
 				<tr>
@@ -360,7 +478,7 @@ function corsivo_focal_point_render_settings_page() {
 			</table>
 
 			</section>
-			<section id="focal-section-data" data-corsivo-section="data" aria-labelledby="focal-data-title">
+			<section id="data" data-corsivo-section="data" aria-labelledby="focal-data-title">
 			<h2 id="focal-data-title"><?php echo esc_html__( 'Dati', 'corsivo-media' ); ?></h2>
 			<p><?php esc_html_e( 'Le immagini elaborate e i relativi originali rimangono nella libreria anche disattivando o disinstallando il plugin.', 'corsivo-media' ); ?></p>
 			<table class="form-table" role="presentation">

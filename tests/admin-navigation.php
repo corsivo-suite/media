@@ -77,7 +77,7 @@ corsivo_focal_point_enqueue_settings_workspace('settings_page_corsivo-focal-poin
 corsivo_focal_point_enqueue_settings_workspace('media_page_another-plugin');
 navigation_assert($test_assets === [], 'Media settings assets leaked onto another admin screen.');
 corsivo_focal_point_enqueue_settings_workspace('media_page_corsivo-media');
-navigation_assert(count($test_assets) === 3, 'The canonical Media page did not receive its complete workspace assets.');
+navigation_assert(count($test_assets) === 4, 'The canonical Media page did not receive its complete workspace assets.');
 foreach ($test_assets as $asset) {
 	navigation_assert(str_starts_with($asset['url'], CORSIVO_MEDIA_URL), 'The Media interface depends on a sibling plugin asset.');
 }

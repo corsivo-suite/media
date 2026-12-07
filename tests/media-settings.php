@@ -19,6 +19,8 @@ function plugin_basename($file) { return basename($file); }
 function get_option($key, $default = false) { return $GLOBALS['test_saved'] === false ? $default : $GLOBALS['test_saved']; }
 function add_option($key, $value, $deprecated = '', $autoload = null) { $GLOBALS['test_option_writes']++; $GLOBALS['test_saved'] = $value; return true; }
 function register_setting($group, $name, $args) { $GLOBALS['test_registration'] = compact('group', 'name', 'args'); }
+function sanitize_text_field($value) { return trim(strip_tags($value)); }
+function add_settings_error($setting, $code, $message) { $GLOBALS['test_settings_errors'][] = $code; }
 function sanitize_key($key) { return preg_replace('/[^a-z0-9_\-]/', '', strtolower($key)); }
 function post_type_supports($name, $support) { return $support === 'thumbnail' && in_array($name, ['post', 'page', 'product'], true); }
 function post_type_exists($name) { return in_array($name, ['post', 'page', 'product', 'attachment'], true); }
@@ -99,6 +101,38 @@ media_assert($test_saved['post_types'] === ['post', 'page'], 'Disabling the foca
 $test_saved['focal_point_enabled'] = true;
 media_assert(corsivo_focal_point_get_post_types() === ['post', 'page'], 'Re-enabling focal point did not recover the configured content types.');
 
+
+media_assert($defaults['responsive_enabled'] === false, 'Responsive images must remain opt-in on upgrade.');
+media_assert($defaults['responsive_post_types'] === ['post'], 'Unexpected responsive post type defaults.');
+media_assert(array_column($defaults['responsive_breakpoints'], 'max_width') === [767, 1023], 'Unexpected viewport defaults.');
+$ordered = corsivo_media_sanitize_breakpoints([
+	['id' => 'wide', 'label' => '<b>Wide</b>', 'max_width' => '1440'],
+	['id' => 'mobile', 'label' => 'Mobile', 'max_width' => 640],
+]);
+media_assert(array_column($ordered, 'id') === ['mobile', 'wide'], 'Viewport sources must be sorted numerically.');
+media_assert($ordered[1]['label'] === 'Wide', 'Breakpoint labels contain markup.');
+foreach ([0, -1, '1e3', '767.5', 10001, [], null, INF] as $width) {
+	media_assert(corsivo_media_sanitize_breakpoints([['id' => 'mobile', 'label' => 'Mobile', 'max_width' => $width]]) === [], 'Malformed viewport boundary was accepted.');
+}
+$test_saved = array_replace($defaults, ['responsive_enabled' => true, 'responsive_post_types' => ['page']]);
+$previous = corsivo_focal_point_sanitize_settings(['post_types' => ['post']]);
+media_assert($previous['responsive_enabled'] && $previous['responsive_post_types'] === ['page'] && $previous['responsive_breakpoints'] === $defaults['responsive_breakpoints'], 'Historical settings clients erased responsive configuration.');
+$invalid = corsivo_focal_point_sanitize_settings(['responsive_breakpoints' => [
+	['id' => 'mobile', 'label' => 'Mobile', 'max_width' => 767],
+	['id' => 'tablet', 'label' => 'Tablet', 'max_width' => 767],
+]]);
+media_assert($invalid['responsive_breakpoints'] === $defaults['responsive_breakpoints'], 'Invalid duplicate thresholds silently erased assigned breakpoints.');
+media_assert(in_array('invalid_breakpoints', $test_settings_errors, true), 'Invalid viewport settings have no actionable error.');
+$updated = corsivo_focal_point_sanitize_settings([
+	'responsive_enabled' => '0',
+	'responsive_post_types' => ['page', 'product', 'attachment', ['bad']],
+	'responsive_breakpoints' => [['id' => 'mobile', 'label' => 'Telefono', 'max_width' => '640']],
+]);
+media_assert(!$updated['responsive_enabled'] && $updated['responsive_post_types'] === ['page', 'product'], 'Responsive settings depend on focal point or reject supported products.');
+media_assert($updated['responsive_breakpoints'][0]['id'] === 'mobile' && $updated['responsive_breakpoints'][0]['max_width'] === 640, 'Renaming or resizing a breakpoint changed its identity.');
+$cleared = corsivo_focal_point_sanitize_settings(['responsive_post_types' => [''], 'responsive_breakpoints' => '']);
+media_assert($cleared['responsive_post_types'] === [] && $cleared['responsive_breakpoints'] === [], 'Removing the last row or content type cannot be saved.');
+$test_saved = $defaults;
 corsivo_focal_point_register_settings();
 media_assert($test_registration['name'] === 'corsivo_focal_point_settings' && $test_registration['group'] === 'corsivo_focal_point_settings', 'The historical Settings API contract changed.');
 media_assert($test_registration['args']['sanitize_callback'] === 'corsivo_focal_point_sanitize_settings', 'The settings registration lost server-side sanitization.');
@@ -113,11 +147,17 @@ libxml_clear_errors();
 $xpath = new DOMXPath($document);
 media_assert($xpath->query('//form')->length === 1, 'Settings were split into forms with partial save scope.');
 media_assert($xpath->query('//form[@action="options.php"]')->length === 1, 'The native Settings API form destination changed.');
-media_assert($xpath->query('//form//section[@data-corsivo-section]')->length === 5, 'The five media settings sections are not mounted inside the same form.');
+$sections = $xpath->query('//form//section[@data-corsivo-section]');
+media_assert($sections->length === 6, 'The six media settings sections are not mounted inside the same form.');
+foreach ($sections as $section) {
+	$key = $section->getAttribute('data-corsivo-section');
+	$links = $xpath->query('//nav//a[@data-corsivo-section-link][@href="#' . $key . '"]');
+	media_assert($links->length === 1 && $document->getElementById($key) === $section, 'The sidebar link must reach its section without JavaScript: ' . $key);
+}
 media_assert($xpath->query('//form//*[@disabled]')->length === 0, 'Inactive section fields are disabled and would be omitted on save.');
 media_assert($xpath->query('//script')->length === 0, 'A content type label was rendered as executable markup.');
 media_assert(str_contains($html, '&lt;script&gt;alert(1)&lt;/script&gt;'), 'Content type labels were not safely escaped.');
-foreach (['focal_point_enabled', 'optimization_enabled', 'webp_enabled'] as $toggle) {
+foreach (['focal_point_enabled', 'optimization_enabled', 'webp_enabled', 'responsive_enabled'] as $toggle) {
 	$name = CORSIVO_FOCAL_POINT_SETTINGS_OPTION . '[' . $toggle . ']';
 	media_assert($xpath->query('//form//input[@type="hidden"][@name="' . $name . '"][@value="0"]')->length === 1, 'Unchecked modules cannot be saved as disabled: ' . $toggle);
 	media_assert($xpath->query('//form//input[@type="checkbox"][@name="' . $name . '"]')->length === 1, 'Missing module switch: ' . $toggle);
@@ -134,5 +174,7 @@ $test_can_manage = false;
 ob_start();
 corsivo_focal_point_render_settings_page();
 media_assert(ob_get_clean() === '', 'Unauthorized users can render the settings form.');
+
+if (in_array('--fixture-html', $argv ?? [], true)) { echo $html; exit; }
 
 echo 'Corsivo Media settings: ' . $test_assertions . " assertions passed.\n";

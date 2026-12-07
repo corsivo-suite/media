@@ -1,3 +1,15 @@
+= 1.5.1 - 07/12/2026 =
+* Update URI allineato al canale corrente, https://www.corsivo.dev/plugins/corsivo-media. Le copie con il vecchio indirizzo restano gestite da Corsivo Updater.
+* I collegamenti della barra laterale nelle impostazioni Media raggiungono la sezione anche senza JavaScript.
+
+= 1.5.0 - 02/11/2026 =
+* Immagini in evidenza per breakpoint configurabili della finestra, con modulo e post type indipendenti dal punto focale.
+* Fasce con nome, soglia massima e ID stabile; aggiunta/rimozione e validazione dei duplicati nelle impostazioni.
+* Pannello Gutenberg e meta box classico con libreria media, anteprime e sostituzione/rimozione per fascia.
+* Picture responsive nativo: fallback verso le fasce più grandi e poi la principale; senza principale, base sulla variante più grande assegnata.
+* Meta REST autorizzato per contenuto, revisioni/autosave core e conservazione dei dati alla disattivazione.
+* Test dei fallback, dei salvataggi e del comportamento del browser al ridimensionamento.
+
 = 1.4.0 - 02/11/2026 =
 * Identità autonoma Corsivo Media: cartella e slug corsivo-media, file principale corsivo-media.php, text domain corsivo-media e Update URI dedicato.
 * Repository GitHub corsivo-suite/media con build editoriali compilate incluse e documentazione dell'accesso al package privato necessario per ricompilare.
